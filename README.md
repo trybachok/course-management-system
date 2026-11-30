@@ -1,29 +1,99 @@
 # Course Management System
 
+Учебное REST API для курсов, заданий и тестов. [Контракт OpenAPI](openapi.yaml).
+
 ## Требования
 
-- JDK 25 и Maven.
-- Запущенный Docker с Docker Compose.
-- Свободный локальный порт `5432`.
+- Для запуска в контейнерах нужны Docker и Docker Compose v2.
+- Для локальной сборки нужны JDK 25 и Maven 3.9.x. Проект проверен с Maven 3.9.12.
+- PostgreSQL 17 запускается через Compose. Стандартные локальные порты приложения и БД — `8080` и `5432`.
 
-## Локальный запуск
+## Запуск в Docker
 
-1. Выполнить команду, ввести пароль для PostgreSQL:
+1. Создайте локальный файл `.env` в корне проекта и задайте пароль PostgreSQL. Этот файл исключён из Git.
 
-   ```bash
-   read -rs POSTGRES_PASSWORD
+   ```dotenv
+   POSTGRES_PASSWORD='<ваш локальный пароль>'
    ```
 
-2. Запустить PostgreSQL. При первой инициализации контейнер создаст базу `course-system` с пользователем `postgres`:
+2. Соберите и запустите приложение и БД.
 
    ```bash
-   POSTGRES_PASSWORD="$POSTGRES_PASSWORD" docker compose up -d
+   docker compose up --build -d
    ```
 
-3. Запустить Spring Boot с тем же паролем. Приложение подключится к `jdbc:postgresql://localhost:5432/course-system`:
+   PostgreSQL создаст базу `course-system` при первой инициализации тома. Compose дождётся готовности БД, затем запустит приложение. Включённый по умолчанию профиль `demo` загрузит демонстрационные записи.
+
+3. Проверьте запуск по журналу приложения.
 
    ```bash
-   SPRING_DATASOURCE_PASSWORD="$POSTGRES_PASSWORD" mvn spring-boot:run
+   docker compose logs -f app
    ```
 
-Hibernate пересоздаёт таблицы при запуске приложения и удаляет их при штатном завершении (`ddl-auto=create-drop`).
+   После запуска API доступно по адресу `http://localhost:8080/api`. Команда показывает журнал до нажатия Ctrl+C.
+
+Остановите стек следующей командой.
+
+```bash
+docker compose down
+```
+
+Команда сохраняет именованный том `postgres-data`. При следующем запуске Hibernate обновит схему, а демоданные и пользовательские записи сохранятся. Флаг `-v` удаляет том вместе с данными.
+
+## Запуск из Maven или IntelliJ IDEA
+
+1. Из корня проекта запустите только БД. Для Compose используется пароль из локального `.env`.
+
+   ```bash
+   docker compose up -d db
+   ```
+
+2. Для Maven введите тот же пароль в терминале. Ввод не отображается.
+
+   ```bash
+   read -rs SPRING_DATASOURCE_PASSWORD
+   ```
+
+3. Запустите приложение с демонстрационным профилем.
+
+   ```bash
+   SPRING_DATASOURCE_PASSWORD="$SPRING_DATASOURCE_PASSWORD" SPRING_PROFILES_ACTIVE=demo mvn spring-boot:run
+   ```
+
+В IntelliJ IDEA откройте проект как Maven-проект, выберите JDK 25 и запустите `CourseManagementApplication`. В **Run → Edit Configurations → Environment variables** задайте `SPRING_DATASOURCE_PASSWORD` и, для демоданных, `SPRING_PROFILES_ACTIVE=demo`.
+
+| Параметр | Назначение |
+|---|---|
+| `POSTGRES_PASSWORD` | Пароль PostgreSQL для Compose. Для существующего тома используйте пароль первой инициализации. |
+| `APP_PORT`, `POSTGRES_PORT` | Внешние порты Compose. По умолчанию `8080` и `5432`. |
+| `SPRING_DATASOURCE_URL` | JDBC URL для запуска приложения. Локально по умолчанию `jdbc:postgresql://localhost:5432/course-system`. При изменении порта задайте URL явно. |
+| `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Пользователь PostgreSQL (по умолчанию `postgres`) и пароль приложения. В Compose пароль передаётся из `POSTGRES_PASSWORD`. |
+| `SPRING_PROFILES_ACTIVE` | `demo` добавляет начальные записи. `dev` запускает приложение без демоданных. Профиль `test` использует H2 и пересоздаёт тестовую схему. |
+
+## Демонстрация API
+
+Профиль `demo` создаёт курс «Основы Java» с двумя модулями и уроками, заданием и тестом с вопросами двух типов.
+
+- `demo.teacher@example.org` — преподаватель курса.
+- `demo.active@example.org` — студент с активной записью и несданным заданием.
+- `demo.completed@example.org` — студент с завершённой записью, оценкой 8 из 10 и результатом теста 2 из 2.
+
+Список курсов доступен через `GET /api/courses`, а полный курс с модулями и уроками — через `GET /api/courses/{id}`.
+
+Откройте [сквозной HTTP-сценарий](examples/course-flow.http) в IntelliJ IDEA и выполните запросы сверху вниз. Он создаёт собственные записи и подставляет ID из предыдущих ответов. Создание и сдача возвращают `201`, чтение и выставление оценки — `200`. При другом порте исправьте `baseUrl` в сценарии.
+
+## Проверка
+
+```bash
+mvn clean verify
+```
+
+Maven запускает модульные и интеграционные тесты, собирает исполняемый JAR и проверяет исходники через Checkstyle. Отчёты Surefire находятся в `target/surefire-reports`. GitHub Actions выполняет ту же проверку при push и pull request.
+
+## Структура и правила
+
+- `controller` и `dto` — HTTP-маршруты, валидация и структуры ответов.
+- `service` — сценарии и транзакции. `repository` и `entity` — запросы и модель хранения.
+- Отписка убирает связь студента с курсом и сохраняет работы и результаты тестов. Курс с учебной историей защищён от удаления. У свободного курса удаляются модули, уроки, задания, тесты и связи с тегами, а преподаватель и справочники сохраняются.
+- Тест начисляет один балл за каждый вопрос, где выбранные варианты полностью совпадают с правильным набором. Порядок вариантов значения не имеет. Каждая попытка сохраняется отдельно.
+- Модули курса загружаются лениво. В `CourseModelTest` обычный `findById` возвращает курс, у которого чтение модулей после закрытия транзакции вызывает `LazyInitializationException`. Для подробного ответа `CourseService` в транзакции читает курс с тегами, модули и все их уроки отдельными запросами. Готовый `CourseDetail` доступен после завершения транзакции.
