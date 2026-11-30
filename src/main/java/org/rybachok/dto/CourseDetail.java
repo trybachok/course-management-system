@@ -1,8 +1,10 @@
 package org.rybachok.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.LocalDate;
 import java.util.List;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record CourseDetail(
         Long id,
         String title,

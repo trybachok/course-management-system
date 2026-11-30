@@ -1,0 +1,189 @@
+@baseUrl = http://localhost:8080/api
+
+### Создать преподавателя
+< {%
+    request.variables.set("flowSuffix", String(Date.now()));
+%}
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{"name": "Преподаватель", "email": "teacher-{{flowSuffix}}@example.org", "role": "TEACHER"}
+
+> {%
+    client.test("Преподаватель создан", () => client.assert(response.status === 201));
+    client.global.set("flowTeacher", response.body.id);
+%}
+
+### Создать категорию
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{"name": "Программирование {{flowTeacher}}"}
+
+> {%
+    client.test("Категория создана", () => client.assert(response.status === 201));
+    client.global.set("flowCategory", response.body.id);
+%}
+
+### Создать курс
+POST {{baseUrl}}/courses
+Content-Type: application/json
+
+{"title": "Java", "teacherId": {{flowTeacher}}, "categoryId": {{flowCategory}}, "tagIds": []}
+
+> {%
+    client.test("Курс создан", () => client.assert(response.status === 201));
+    client.global.set("flowCourse", response.body.id);
+%}
+
+### Добавить модуль
+POST {{baseUrl}}/courses/{{flowCourse}}/modules
+Content-Type: application/json
+
+{"title": "Введение", "orderIndex": 1}
+
+> {%
+    client.test("Модуль создан", () => client.assert(response.status === 201));
+    client.global.set("flowModule", response.body.id);
+%}
+
+### Добавить урок
+POST {{baseUrl}}/modules/{{flowModule}}/lessons
+Content-Type: application/json
+
+{"title": "Классы", "content": "Изучите определение класса."}
+
+> {%
+    client.test("Урок создан", () => client.assert(response.status === 201));
+    client.global.set("flowLesson", response.body.id);
+%}
+
+### Зарегистрировать студента
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{"name": "Студент", "email": "student-{{flowTeacher}}@example.org", "role": "STUDENT"}
+
+> {%
+    client.test("Студент создан", () => client.assert(response.status === 201));
+    client.global.set("flowStudent", response.body.id);
+%}
+
+### Записать студента на курс
+POST {{baseUrl}}/courses/{{flowCourse}}/enrollments
+Content-Type: application/json
+
+{"studentId": {{flowStudent}}}
+
+> {%
+    client.test("Запись активна", () => client.assert(response.status === 201 && response.body.status === "ACTIVE"));
+%}
+
+### Создать задание
+< {%
+    const nextWeek = new Date(Date.now() + 7 * 86400000);
+    request.variables.set("flowDueDate", nextWeek.toISOString().slice(0, 10));
+%}
+POST {{baseUrl}}/lessons/{{flowLesson}}/assignments
+Content-Type: application/json
+
+{"title": "Создать класс", "description": "Напишите класс с одним методом.", "dueDate": "{{flowDueDate}}", "maxScore": 10}
+
+> {%
+    client.test("Задание создано", () => client.assert(response.status === 201));
+    client.global.set("flowAssignment", response.body.id);
+%}
+
+### Сдать работу
+POST {{baseUrl}}/assignments/{{flowAssignment}}/submissions
+Content-Type: application/json
+
+{"studentId": {{flowStudent}}, "content": "class Example { void run() {} }"}
+
+> {%
+    client.test("Работа ожидает проверки", () => client.assert(response.status === 201 && response.body.score === null));
+    client.global.set("flowSubmission", response.body.id);
+%}
+
+### Оценить работу
+PUT {{baseUrl}}/submissions/{{flowSubmission}}/grade
+Content-Type: application/json
+
+{"teacherId": {{flowTeacher}}, "score": 10, "feedback": "Задание выполнено"}
+
+> {%
+    client.test("Оценка сохранена", () => client.assert(response.status === 200 && response.body.score === 10));
+%}
+
+### Создать тест
+POST {{baseUrl}}/modules/{{flowModule}}/quiz
+Content-Type: application/json
+
+{
+  "title": "Основы Java",
+  "questions": [
+    {
+      "text": "Какое ключевое слово объявляет класс?",
+      "type": "SINGLE_CHOICE",
+      "options": [
+        {"text": "class", "isCorrect": true},
+        {"text": "package", "isCorrect": false}
+      ]
+    }
+  ]
+}
+
+> {%
+    client.test("Тест создан", () => client.assert(response.status === 201));
+%}
+
+### Получить вопросы
+GET {{baseUrl}}/modules/{{flowModule}}/quiz
+
+> {%
+    client.test("Ключ ответа скрыт", () => {
+        client.assert(response.status === 200);
+        client.assert(!("isCorrect" in response.body.questions[0].options[0]));
+    });
+    client.global.set("flowQuiz", response.body.id);
+    client.global.set("flowQuestion", response.body.questions[0].id);
+    client.global.set("flowOption", response.body.questions[0].options[0].id);
+%}
+
+### Отправить ответы
+POST {{baseUrl}}/quizzes/{{flowQuiz}}/results
+Content-Type: application/json
+
+{"studentId": {{flowStudent}}, "answers": [{"questionId": {{flowQuestion}}, "optionIds": [{{flowOption}}]}]}
+
+> {%
+    client.test("Начислен один балл", () => client.assert(response.status === 201 && response.body.score === 1));
+%}
+
+### Результаты по тесту
+GET {{baseUrl}}/quizzes/{{flowQuiz}}/results
+
+> {%
+    client.test("Попытка видна по тесту", () => client.assert(response.status === 200 && response.body[0].score === 1));
+%}
+
+### Результаты по студенту
+GET {{baseUrl}}/users/{{flowStudent}}/quiz-results
+
+> {%
+    client.test("Попытка видна по студенту", () => client.assert(response.status === 200 && response.body[0].score === 1));
+%}
+
+### Студенты курса
+GET {{baseUrl}}/courses/{{flowCourse}}/students
+
+> {%
+    client.test("Студент в списке курса", () => client.assert(response.status === 200 && response.body.length === 1));
+%}
+
+### Курсы студента
+GET {{baseUrl}}/users/{{flowStudent}}/courses
+
+> {%
+    client.test("Курс в списке студента", () => client.assert(response.status === 200 && response.body.length === 1));
+%}
