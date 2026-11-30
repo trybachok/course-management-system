@@ -45,17 +45,21 @@ public class CourseModule {
     @OrderBy("id ASC")
     private List<Lesson> lessons = new ArrayList<>();
 
-    @OneToOne(mappedBy = "module", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToOne(mappedBy = "module", cascade = CascadeType.ALL, orphanRemoval = true)
     private Quiz quiz;
 
     protected CourseModule() {
     }
 
     CourseModule(String title, int orderIndex, String description, Course course) {
+        update(title, orderIndex, description);
+        this.course = course;
+    }
+
+    public void update(String title, int orderIndex, String description) {
         this.title = title;
         this.orderIndex = orderIndex;
         this.description = description;
-        this.course = course;
     }
 
     public Long getId() {

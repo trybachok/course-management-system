@@ -44,10 +44,14 @@ public class Lesson {
     }
 
     Lesson(String title, String content, String videoUrl, CourseModule module) {
+        update(title, content, videoUrl);
+        this.module = module;
+    }
+
+    public void update(String title, String content, String videoUrl) {
         this.title = title;
         this.content = content;
         this.videoUrl = videoUrl;
-        this.module = module;
     }
 
     public Long getId() {
