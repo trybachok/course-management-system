@@ -1,0 +1,2577 @@
+openapi: 3.0.3
+info:
+  title: Учебная платформа
+  version: 1.0.0
+  description: Набор REST-эндпойнтов для основных операций системы
+servers:
+- url: /api
+paths:
+  /users:
+    post:
+      operationId: createUser
+      summary: Создать пользователя
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      tags:
+      - users
+      description: Email сохраняется после trim в нижнем регистре. Повтор email — 409.
+    get:
+      operationId: listUser
+      summary: Получить список пользователей
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - users
+  /users/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: getUser
+      summary: Получить данные пользователя
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - users
+    put:
+      operationId: updateUser
+      summary: Заменить редактируемые поля пользователя
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      description: Смена роли при связанных курсах, записях, работах, результатах или отзывах — 409. Email сохраняется
+        в нижнем регистре и уникален.
+      tags:
+      - users
+    delete:
+      operationId: deleteUser
+      summary: Удалить пользователя
+      responses:
+        '204':
+          description: Удалено
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - users
+      description: Преподаваемые курсы, записи, работы, отзывы и результаты блокируют удаление. Свободный профиль
+        удаляется вместе с пользователем.
+  /categories:
+    post:
+      operationId: createCategory
+      summary: Создать категорию
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      tags:
+      - categories
+    get:
+      operationId: listCategory
+      summary: Получить список категорий
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - categories
+  /categories/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: getCategory
+      summary: Получить данные категории
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - categories
+    put:
+      operationId: updateCategory
+      summary: Заменить редактируемые поля категории
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      tags:
+      - categories
+    delete:
+      operationId: deleteCategory
+      summary: Удалить категорию
+      responses:
+        '204':
+          description: Удалено
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - categories
+      description: Категория, используемая курсом, защищена от удаления.
+  /tags:
+    post:
+      operationId: createTag
+      summary: Создать тег
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagInput'
+      tags:
+      - tags
+    get:
+      operationId: listTag
+      summary: Получить список тегов
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tag'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - tags
+  /tags/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: getTag
+      summary: Получить данные тега
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - tags
+    put:
+      operationId: updateTag
+      summary: Заменить редактируемые поля тега
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagInput'
+      tags:
+      - tags
+    delete:
+      operationId: deleteTag
+      summary: Удалить тег
+      responses:
+        '204':
+          description: Удалено
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - tags
+      description: Тег, используемый курсом, защищён от удаления.
+  /courses:
+    post:
+      operationId: createCourse
+      summary: Создать курс
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseInput'
+            example:
+              title: Основы Hibernate
+              categoryId: 1
+              teacherId: 2
+              tagIds: []
+      description: teacherId ссылается на TEACHER, categoryId и все tagIds должны существовать. Несовместимая
+        роль — 409.
+      tags:
+      - courses
+    get:
+      operationId: listCourse
+      summary: Получить список курсов
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Course'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '500':
+          $ref: '#/components/responses/Http500'
+      parameters:
+      - name: categoryId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: tagId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      tags:
+      - courses
+      description: Фильтры применяются совместно. Если совпадений нет, возвращается пустой массив.
+  /courses/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: getCourse
+      summary: Получить данные курса
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseDetail'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - courses
+    put:
+      operationId: updateCourse
+      summary: Заменить редактируемые поля курса
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseInput'
+      description: Те же проверки ссылок и роли, что при создании курса.
+      tags:
+      - courses
+    delete:
+      operationId: deleteCourse
+      summary: Удалить курс
+      responses:
+        '204':
+          description: Удалено
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '500':
+          $ref: '#/components/responses/Http500'
+      description: Записи студентов, отзывы, решения или результаты тестов блокируют удаление (409). Иначе удаляется
+        содержимое курса и связи с тегами.
+      tags:
+      - courses
+  /users/{id}/profile:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: createProfile
+      summary: Создать профиль
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+      tags:
+      - users
+    get:
+      operationId: getProfile
+      summary: Прочитать профиль
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - users
+    put:
+      operationId: updateProfile
+      summary: Заменить сведения профиля
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+      tags:
+      - users
+    delete:
+      operationId: deleteProfile
+      summary: Удалить профиль
+      responses:
+        '204':
+          description: Удалено
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - users
+  /courses/{id}/modules:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: createModule
+      summary: Создать модуль
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Module'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleInput'
+      tags:
+      - courses
+      description: Повтор orderIndex внутри курса — 409.
+    get:
+      operationId: listModule
+      summary: Получить список модулей
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Module'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - courses
+  /modules/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: getModule
+      summary: Получить данные модуля
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Module'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - modules
+    put:
+      operationId: updateModule
+      summary: Заменить редактируемые поля модуля
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Module'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleInput'
+      tags:
+      - modules
+      description: Позиция другого модуля того же курса — 409.
+    delete:
+      operationId: deleteModule
+      summary: Удалить модуль
+      responses:
+        '204':
+          description: Удалено
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - modules
+      description: Удаляет уроки, задания и тест модуля. Решения и результаты в этой ветви блокируют удаление.
+  /modules/{id}/lessons:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: createLesson
+      summary: Создать урок
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lesson'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonInput'
+      tags:
+      - modules
+    get:
+      operationId: listLesson
+      summary: Получить список уроков
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Lesson'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - modules
+  /lessons/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: getLesson
+      summary: Получить данные урока
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lesson'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - lessons
+    put:
+      operationId: updateLesson
+      summary: Заменить редактируемые поля урока
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lesson'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonInput'
+      tags:
+      - lessons
+    delete:
+      operationId: deleteLesson
+      summary: Удалить урок
+      responses:
+        '204':
+          description: Удалено
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - lessons
+      description: Удаляет урок с заданиями. Сданные работы блокируют удаление.
+  /lessons/{id}/assignments:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: createAssignment
+      summary: Создать задание
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentInput'
+      tags:
+      - lessons
+    get:
+      operationId: listAssignment
+      summary: Получить список заданий
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Assignment'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - lessons
+  /assignments/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: getAssignment
+      summary: Получить данные задания
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - assignments
+    put:
+      operationId: updateAssignment
+      summary: Заменить редактируемые поля задания
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentInput'
+      description: Новый maxScore ниже существующей оценки — 409.
+      tags:
+      - assignments
+    delete:
+      operationId: deleteAssignment
+      summary: Удалить задание
+      responses:
+        '204':
+          description: Удалено
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - assignments
+      description: Сданные работы блокируют удаление задания.
+  /courses/{id}/enrollments:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: enroll
+      summary: Записать студента со статусом ACTIVE
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentInput'
+      description: Требуется роль STUDENT. Повторная запись и несовместимая роль дают 409.
+      tags:
+      - courses
+  /courses/{id}/enrollments/{studentId}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    - name: studentId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    delete:
+      operationId: unenroll
+      summary: Отписать студента с сохранением результатов
+      responses:
+        '204':
+          description: Удалено
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - courses
+    put:
+      operationId: setEnrollmentStatus
+      summary: Изменить статус записи
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentStatusInput'
+      tags:
+      - courses
+  /courses/{id}/students:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: listStudents
+      summary: Студенты курса
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - courses
+  /users/{id}/courses:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: listStudentCourses
+      summary: Курсы студента
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Course'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - users
+  /users/{id}/assignments:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: listStudentAssignments
+      summary: Задания курсов, на которые записан студент
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Assignment'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - users
+  /assignments/{id}/submissions:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: submitWork
+      summary: Сдать решение один раз до конца дня dueDate (UTC)
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmissionInput'
+      description: Требуется активная запись студента. Повторная сдача, просрочка или отсутствие активной записи
+        — 409. До проверки score и feedback равны null.
+      tags:
+      - assignments
+    get:
+      operationId: listAssignmentSubmissions
+      summary: Решения по заданию
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Submission'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - assignments
+  /users/{id}/submissions:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: listStudentSubmissions
+      summary: Работы и оценки студента
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Submission'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - users
+  /submissions/{id}/grade:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    put:
+      operationId: gradeSubmission
+      summary: Преподаватель курса выставляет или исправляет оценку
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeInput'
+      description: Оценка от 0 до maxScore задания. Выше максимума — 400. Если teacherId не является преподавателем
+        курса — 409.
+      tags:
+      - submissions
+  /modules/{id}/quiz:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: createQuiz
+      summary: Создать тест модуля вместе с вопросами и вариантами
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quiz'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizInput'
+      description: У SINGLE_CHOICE ровно один правильный вариант, у MULTIPLE_CHOICE хотя бы один. Нарушение —
+        400. timeLimit — справочная длительность в минутах.
+      tags:
+      - modules
+    get:
+      operationId: getQuiz
+      summary: Получить вопросы и варианты для прохождения
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quiz'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - modules
+    put:
+      operationId: updateQuiz
+      summary: Заменить структуру до первой попытки, дочерние ID выдаются заново
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quiz'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizInput'
+      description: Правила вопросов и длительности совпадают с созданием. Сохранённые результаты блокируют замену
+        (409).
+      tags:
+      - modules
+    delete:
+      operationId: deleteQuiz
+      summary: Удалить тест до первой попытки
+      responses:
+        '204':
+          description: Удалено
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - modules
+  /quizzes/{id}/results:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: takeQuiz
+      summary: Проверить ответы и сохранить результат каждой попытки
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizSubmission'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttemptInput'
+            example:
+              studentId: 3
+              answers:
+              - questionId: 10
+                optionIds:
+                - 21
+              - questionId: 11
+                optionIds:
+                - 23
+                - 24
+      description: Требуется активная запись (409). Передать каждый вопрос ровно один раз. Все варианты принадлежат
+        своему вопросу, для SINGLE_CHOICE выбирается один вариант. Нарушение структуры ответов — 400. За точное
+        совпадение множеств начисляется 1 балл. Повторное прохождение создаёт новый результат.
+      tags:
+      - quizzes
+    get:
+      operationId: listQuizResults
+      summary: Результаты по тесту модуля
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuizSubmission'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - quizzes
+  /users/{id}/quiz-results:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: listStudentResults
+      summary: Результаты студента
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuizSubmission'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - users
+  /courses/{id}/reviews:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: createReview
+      summary: Оставить один отзыв после завершения курса
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '409':
+          $ref: '#/components/responses/Http409'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReviewInput'
+      description: Требуется запись COMPLETED. Повторный отзыв или неподходящий статус — 409.
+      tags:
+      - courses
+    get:
+      operationId: listReviews
+      summary: Отзывы о курсе
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - courses
+  /reviews/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    put:
+      operationId: updateReview
+      summary: Изменить оценку и комментарий
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '415':
+          $ref: '#/components/responses/Http415'
+        '500':
+          $ref: '#/components/responses/Http500'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewInput'
+      tags:
+      - reviews
+    delete:
+      operationId: deleteReview
+      summary: Удалить отзыв
+      responses:
+        '204':
+          description: Удалено
+        '400':
+          $ref: '#/components/responses/Http400'
+        '404':
+          $ref: '#/components/responses/Http404'
+        '500':
+          $ref: '#/components/responses/Http500'
+      tags:
+      - reviews
+components:
+  schemas:
+    Id:
+      type: integer
+      format: int64
+      minimum: 1
+    UserInput:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - email
+      - role
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: \S
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        role:
+          type: string
+          enum:
+          - STUDENT
+          - TEACHER
+          - ADMIN
+    User:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - email
+      - role
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: \S
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        role:
+          type: string
+          enum:
+          - STUDENT
+          - TEACHER
+          - ADMIN
+    ProfileInput:
+      type: object
+      additionalProperties: false
+      properties:
+        bio:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: \S
+        avatarUrl:
+          type: string
+          format: uri
+          maxLength: 2048
+          pattern: ^https?://
+    Profile:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - userId
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        bio:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: \S
+        avatarUrl:
+          type: string
+          format: uri
+          maxLength: 2048
+          pattern: ^https?://
+        userId:
+          type: integer
+          format: int64
+          minimum: 1
+    TagInput:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+    Tag:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+    CategoryInput:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+    Category:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: \S
+    CourseInput:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - teacherId
+      - categoryId
+      - tagIds
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+        categoryId:
+          type: integer
+          format: int64
+          minimum: 1
+        teacherId:
+          type: integer
+          format: int64
+          minimum: 1
+        duration:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: \S
+        startDate:
+          type: string
+          format: date
+        tagIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          uniqueItems: true
+    Course:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - title
+      - teacherId
+      - categoryId
+      - tagIds
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+        categoryId:
+          type: integer
+          format: int64
+          minimum: 1
+        teacherId:
+          type: integer
+          format: int64
+          minimum: 1
+        duration:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: \S
+        startDate:
+          type: string
+          format: date
+        tagIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          uniqueItems: true
+    ModuleInput:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - orderIndex
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+        orderIndex:
+          type: integer
+          format: int32
+          minimum: 1
+    Module:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - title
+      - orderIndex
+      - courseId
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+        orderIndex:
+          type: integer
+          format: int32
+          minimum: 1
+        courseId:
+          type: integer
+          format: int64
+          minimum: 1
+    LessonInput:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - content
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        content:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          pattern: \S
+        videoUrl:
+          type: string
+          format: uri
+          maxLength: 2048
+          pattern: ^https?://
+    Lesson:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - title
+      - content
+      - moduleId
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        content:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          pattern: \S
+        videoUrl:
+          type: string
+          format: uri
+          maxLength: 2048
+          pattern: ^https?://
+        moduleId:
+          type: integer
+          format: int64
+          minimum: 1
+    AssignmentInput:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - description
+      - dueDate
+      - maxScore
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+        dueDate:
+          type: string
+          format: date
+        maxScore:
+          type: integer
+          format: int32
+          minimum: 1
+    Assignment:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - title
+      - description
+      - dueDate
+      - maxScore
+      - lessonId
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+        dueDate:
+          type: string
+          format: date
+        maxScore:
+          type: integer
+          format: int32
+          minimum: 1
+        lessonId:
+          type: integer
+          format: int64
+          minimum: 1
+    ModuleDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - title
+      - orderIndex
+      - courseId
+      - lessons
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+        orderIndex:
+          type: integer
+          format: int32
+          minimum: 1
+        courseId:
+          type: integer
+          format: int64
+          minimum: 1
+        lessons:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lesson'
+    CourseDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - title
+      - teacherId
+      - categoryId
+      - tagIds
+      - modules
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+        categoryId:
+          type: integer
+          format: int64
+          minimum: 1
+        teacherId:
+          type: integer
+          format: int64
+          minimum: 1
+        duration:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: \S
+        startDate:
+          type: string
+          format: date
+        tagIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          uniqueItems: true
+        modules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModuleDetail'
+    StudentInput:
+      type: object
+      additionalProperties: false
+      required:
+      - studentId
+      properties:
+        studentId:
+          type: integer
+          format: int64
+          minimum: 1
+    EnrollmentStatusInput:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - COMPLETED
+    Enrollment:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - studentId
+      - courseId
+      - enrollDate
+      - status
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        studentId:
+          type: integer
+          format: int64
+          minimum: 1
+        courseId:
+          type: integer
+          format: int64
+          minimum: 1
+        enrollDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - COMPLETED
+    SubmissionInput:
+      type: object
+      additionalProperties: false
+      required:
+      - studentId
+      - content
+      properties:
+        studentId:
+          type: integer
+          format: int64
+          minimum: 1
+        content:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          pattern: \S
+    GradeInput:
+      type: object
+      additionalProperties: false
+      required:
+      - teacherId
+      - score
+      properties:
+        teacherId:
+          type: integer
+          format: int64
+          minimum: 1
+        score:
+          type: integer
+          format: int32
+          minimum: 0
+        feedback:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+    Submission:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - assignmentId
+      - studentId
+      - content
+      - submittedAt
+      - score
+      - feedback
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        assignmentId:
+          type: integer
+          format: int64
+          minimum: 1
+        studentId:
+          type: integer
+          format: int64
+          minimum: 1
+        content:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          pattern: \S
+        submittedAt:
+          type: string
+          format: date-time
+        score:
+          type: integer
+          format: int32
+          minimum: 0
+          nullable: true
+        feedback:
+          type: string
+          nullable: true
+    AnswerOptionInput:
+      type: object
+      additionalProperties: false
+      required:
+      - text
+      - isCorrect
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: \S
+        isCorrect:
+          type: boolean
+    QuestionInput:
+      type: object
+      additionalProperties: false
+      required:
+      - text
+      - type
+      - options
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: \S
+        type:
+          type: string
+          enum:
+          - SINGLE_CHOICE
+          - MULTIPLE_CHOICE
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnswerOptionInput'
+          minItems: 2
+          maxItems: 20
+    QuizInput:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - questions
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        timeLimit:
+          type: integer
+          format: int32
+          minimum: 1
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionInput'
+          minItems: 1
+          maxItems: 100
+    AnswerOption:
+      type: object
+      additionalProperties: false
+      required:
+      - text
+      - id
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: \S
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+    Question:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - text
+      - type
+      - options
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: \S
+        type:
+          type: string
+          enum:
+          - SINGLE_CHOICE
+          - MULTIPLE_CHOICE
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnswerOption'
+          minItems: 2
+          maxItems: 20
+    Quiz:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - moduleId
+      - title
+      - questions
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        moduleId:
+          type: integer
+          format: int64
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        timeLimit:
+          type: integer
+          format: int32
+          minimum: 1
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+          minItems: 1
+          maxItems: 100
+    Selection:
+      type: object
+      additionalProperties: false
+      required:
+      - questionId
+      - optionIds
+      properties:
+        questionId:
+          type: integer
+          format: int64
+          minimum: 1
+        optionIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+          uniqueItems: true
+          minItems: 1
+          maxItems: 20
+    AttemptInput:
+      type: object
+      additionalProperties: false
+      required:
+      - studentId
+      - answers
+      properties:
+        studentId:
+          type: integer
+          format: int64
+          minimum: 1
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Selection'
+          minItems: 1
+          maxItems: 100
+    QuizSubmission:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - quizId
+      - studentId
+      - score
+      - takenAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        quizId:
+          type: integer
+          format: int64
+          minimum: 1
+        studentId:
+          type: integer
+          format: int64
+          minimum: 1
+        score:
+          type: integer
+          format: int32
+          minimum: 0
+        takenAt:
+          type: string
+          format: date-time
+    ReviewInput:
+      type: object
+      additionalProperties: false
+      required:
+      - rating
+      properties:
+        rating:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+    CreateReviewInput:
+      type: object
+      additionalProperties: false
+      required:
+      - rating
+      - studentId
+      properties:
+        rating:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+        studentId:
+          type: integer
+          format: int64
+          minimum: 1
+    Review:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - courseId
+      - studentId
+      - rating
+      - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        courseId:
+          type: integer
+          format: int64
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        rating:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+        studentId:
+          type: integer
+          format: int64
+          minimum: 1
+    Violation:
+      type: object
+      additionalProperties: false
+      required:
+      - field
+      - message
+      properties:
+        field:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: \S
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - code
+      - message
+      - violations
+      properties:
+        status:
+          type: integer
+          format: int32
+          minimum: 0
+        code:
+          type: string
+          enum:
+          - INVALID_INPUT
+          - NOT_FOUND
+          - CONFLICT
+          - UNSUPPORTED_MEDIA_TYPE
+          - INTERNAL_ERROR
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: \S
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Violation'
+  responses:
+    Http400:
+      description: Некорректный JSON, параметр или значение. INVALID_INPUT.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: 400
+            code: INVALID_INPUT
+            message: Проверьте значения полей
+            violations:
+            - field: title
+              message: Укажите название
+    Http404:
+      description: Запрошенный объект или ссылка отсутствует. NOT_FOUND.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http409:
+      description: Дубликат, зависимые данные или конфликт с состоянием объекта. CONFLICT.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http415:
+      description: Тело запроса должно иметь тип application/json. UNSUPPORTED_MEDIA_TYPE.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Http500:
+      description: Внутренняя ошибка без технических деталей. INTERNAL_ERROR.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
