@@ -78,4 +78,9 @@ public class Submission {
     public String getFeedback() {
         return feedback;
     }
+
+    public void grade(int score, String feedback) {
+        this.score = score;
+        this.feedback = feedback;
+    }
 }

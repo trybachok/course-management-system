@@ -15,6 +15,11 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
 
     boolean existsByAssignment_IdAndStudent_Id(Long assignmentId, Long studentId);
 
+    boolean existsByAssignment_Id(Long assignmentId);
+
+    @Query("select submission.assignment.id from Submission submission where submission.id = :id")
+    Optional<Long> findAssignmentIdById(@Param("id") Long id);
+
     @Query("select max(submission.score) from Submission submission where submission.assignment.id = :assignmentId")
     Optional<Integer> findMaxScoreByAssignmentId(@Param("assignmentId") Long assignmentId);
 }

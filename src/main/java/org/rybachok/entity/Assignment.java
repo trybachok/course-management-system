@@ -41,11 +41,15 @@ public class Assignment {
     }
 
     Assignment(String title, String description, LocalDate dueDate, int maxScore, Lesson lesson) {
+        update(title, description, dueDate, maxScore);
+        this.lesson = lesson;
+    }
+
+    public void update(String title, String description, LocalDate dueDate, int maxScore) {
         this.title = title;
         this.description = description;
         this.dueDate = dueDate;
         this.maxScore = maxScore;
-        this.lesson = lesson;
     }
 
     public Long getId() {
