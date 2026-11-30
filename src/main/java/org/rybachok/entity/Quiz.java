@@ -49,6 +49,12 @@ public class Quiz {
         this.module = module;
     }
 
+    public void replaceDetails(String title, Integer timeLimit) {
+        this.title = title;
+        this.timeLimit = timeLimit;
+        questions.clear();
+    }
+
     public Long getId() {
         return id;
     }
