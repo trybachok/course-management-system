@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -32,15 +33,17 @@ public class EnrollmentService {
     private final CourseRepository courses;
     private final UserRepository users;
     private final TransactionTemplate transactions;
+    private final Clock clock;
 
     public EnrollmentService(
             EnrollmentRepository enrollments, CourseRepository courses, UserRepository users,
-            TransactionTemplate transactions
+            TransactionTemplate transactions, Clock clock
     ) {
         this.enrollments = enrollments;
         this.courses = courses;
         this.users = users;
         this.transactions = transactions;
+        this.clock = clock;
     }
 
     public EnrollmentResponse enroll(@NotNull @Positive Long courseId, @NotNull @Positive Long studentId) {
@@ -55,7 +58,7 @@ public class EnrollmentService {
                     throw new ConflictException(ALREADY_ENROLLED);
                 }
 
-                var enrollment = new Enrollment(student, course, LocalDate.now(ZoneOffset.UTC), EnrollmentStatus.ACTIVE);
+                var enrollment = new Enrollment(student, course, LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC), EnrollmentStatus.ACTIVE);
                 return EnrollmentResponse.from(enrollments.save(enrollment));
             });
         } catch (DataIntegrityViolationException exception) {

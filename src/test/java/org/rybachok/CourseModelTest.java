@@ -1,6 +1,8 @@
 package org.rybachok;
 
 import jakarta.persistence.EntityManager;
+import org.hibernate.Hibernate;
+import org.hibernate.LazyInitializationException;
 import org.junit.jupiter.api.Test;
 import org.rybachok.entity.Assignment;
 import org.rybachok.entity.Category;
@@ -11,9 +13,12 @@ import org.rybachok.entity.QuestionType;
 import org.rybachok.entity.Tag;
 import org.rybachok.entity.User;
 import org.rybachok.entity.UserRole;
+import org.rybachok.repository.CourseRepository;
+import org.rybachok.service.CourseService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.sql.DataSource;
@@ -24,12 +29,14 @@ import java.util.HashSet;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = {
         "spring.sql.init.mode=never",
         "spring.datasource.url=${course.model.test.jdbc-url:jdbc:h2:mem:course-model;MODE=PostgreSQL;DATABASE_TO_UPPER=false}"
 })
 @ActiveProfiles("test")
+@CleanDatabase
 class CourseModelTest {
     @Autowired
     private EntityManager entities;
@@ -39,6 +46,9 @@ class CourseModelTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @Autowired private CourseRepository courses;
+    @Autowired private CourseService courseService;
 
     @Test
     void createsEntityTablesAndEnforcesRelationships() throws SQLException {
@@ -58,6 +68,17 @@ class CourseModelTest {
                 }
             }
             assertThat(tables).containsExactlyInAnyOrderElementsOf(expectedTables);
+
+            for (String table : tables) {
+                var primaryKey = new HashSet<String>();
+                try (var rows = metadata.getPrimaryKeys(catalog, schema, table)) {
+                    while (rows.next()) {
+                        primaryKey.add(rows.getString("COLUMN_NAME"));
+                    }
+                }
+                assertThat(primaryKey).as("primary key of %s", table)
+                        .isEqualTo(table.equals("course_tag") ? Set.of("course_id", "tag_id") : Set.of("id"));
+            }
 
             var foreignKeys = new HashSet<String>();
             for (String table : tables) {
@@ -147,5 +168,15 @@ class CourseModelTest {
             assertThat(course.getTeacher().getProfile().getBio()).isEqualTo("Биография");
             assertThat(course.getTags()).extracting(Tag::getName).containsExactly("Java");
         });
+
+        var detached = transactions.execute(status -> {
+            var course = courses.findById(courseId).orElseThrow();
+            assertThat(Hibernate.isInitialized(ReflectionTestUtils.getField(course, "modules"))).isFalse();
+            return course;
+        });
+        assertThatThrownBy(() -> detached.getModules().size()).isInstanceOf(LazyInitializationException.class);
+        var detail = courseService.get(courseId);
+        assertThat(detail.modules().getFirst().lessons()).hasSize(1);
+        assertThat(detail.modules().getFirst().lessons().getFirst().title()).isEqualTo("JPA");
     }
 }

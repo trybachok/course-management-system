@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -33,16 +34,18 @@ public class ReviewService {
     private final UserRepository users;
     private final EnrollmentRepository enrollments;
     private final TransactionTemplate transactions;
+    private final Clock clock;
 
     public ReviewService(
             CourseReviewRepository reviews, CourseRepository courses, UserRepository users,
-            EnrollmentRepository enrollments, TransactionTemplate transactions
+            EnrollmentRepository enrollments, TransactionTemplate transactions, Clock clock
     ) {
         this.reviews = reviews;
         this.courses = courses;
         this.users = users;
         this.enrollments = enrollments;
         this.transactions = transactions;
+        this.clock = clock;
     }
 
     public ReviewResponse createReview(@NotNull @Positive Long courseId, @NotNull @Valid CreateReviewInput input) {
@@ -59,7 +62,7 @@ public class ReviewService {
                     throw new ConflictException(ALREADY_REVIEWED);
                 }
 
-                var createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+                var createdAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
                 var review = new CourseReview(course, student, input.rating(), input.comment(), createdAt);
                 return ReviewResponse.from(reviews.save(review));
             });

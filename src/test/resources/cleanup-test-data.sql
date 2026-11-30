@@ -1,0 +1,16 @@
+DELETE FROM quiz_submissions;
+DELETE FROM submissions;
+DELETE FROM course_reviews;
+DELETE FROM enrollments;
+DELETE FROM answer_options;
+DELETE FROM questions;
+DELETE FROM quizzes;
+DELETE FROM assignments;
+DELETE FROM lessons;
+DELETE FROM course_modules;
+DELETE FROM course_tag;
+DELETE FROM courses;
+DELETE FROM profiles;
+DELETE FROM tags;
+DELETE FROM categories;
+DELETE FROM users;

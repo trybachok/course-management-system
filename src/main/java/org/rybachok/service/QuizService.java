@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
@@ -54,11 +55,12 @@ public class QuizService {
     private final EnrollmentRepository enrollments;
     private final UserRepository users;
     private final TransactionTemplate transactions;
+    private final Clock clock;
 
     public QuizService(
             CourseModuleRepository modules, QuizRepository quizzes, QuestionRepository questions,
             AnswerOptionRepository options, QuizSubmissionRepository attempts, EnrollmentRepository enrollments,
-            UserRepository users, TransactionTemplate transactions
+            UserRepository users, TransactionTemplate transactions, Clock clock
     ) {
         this.modules = modules;
         this.quizzes = quizzes;
@@ -68,6 +70,7 @@ public class QuizService {
         this.enrollments = enrollments;
         this.users = users;
         this.transactions = transactions;
+        this.clock = clock;
     }
 
     public QuizResponse createQuiz(@NotNull @Positive Long moduleId, @NotNull @Valid QuizInput input) {
@@ -148,8 +151,11 @@ public class QuizService {
                 .filter(enrollment -> enrollment.getStatus() == EnrollmentStatus.ACTIVE)
                 .orElseThrow(() -> new ConflictException("Для прохождения теста нужна активная запись на курс"));
 
-        int score = scoreAnswers(questions.findByQuiz_IdOrderByIdAsc(quizId), input.answers());
-        Instant takenAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        var quizQuestions = questions.findByQuiz_IdOrderByIdAsc(quizId);
+        var optionsByQuestion = quizQuestions.isEmpty() ? Map.<Long, List<AnswerOption>>of()
+                : loadOptionsByQuestion(quizQuestions);
+        int score = scoreAnswers(quizQuestions, optionsByQuestion, input.answers());
+        Instant takenAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
         return QuizSubmissionResponse.from(attempts.save(new QuizSubmission(quiz, student, score, takenAt)));
     }
 
@@ -169,7 +175,10 @@ public class QuizService {
         return attempts.findByStudent_IdOrderByIdAsc(studentId).stream().map(QuizSubmissionResponse::from).toList();
     }
 
-    private int scoreAnswers(List<Question> quizQuestions, List<AttemptInput.Selection> answers) {
+    static int scoreAnswers(
+            List<Question> quizQuestions, Map<Long, List<AnswerOption>> optionsByQuestion,
+            List<AttemptInput.Selection> answers
+    ) {
         if (answers.size() != quizQuestions.size()) {
             throw new InvalidInputException("Ответьте на каждый вопрос теста ровно один раз");
         }
@@ -180,7 +189,6 @@ public class QuizService {
             }
         }
 
-        var optionsByQuestion = loadOptionsByQuestion(quizQuestions);
         int score = 0;
         for (Question question : quizQuestions) {
             Set<Long> selected = selectedByQuestion.get(question.getId());

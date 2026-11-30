@@ -26,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.sql.init.mode=never")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@CleanDatabase
 class UserCreationTest {
     @Autowired
     MockMvc http;

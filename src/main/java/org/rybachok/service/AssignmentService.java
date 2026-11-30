@@ -24,7 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -43,11 +45,12 @@ public class AssignmentService {
     private final EnrollmentRepository enrollments;
     private final SubmissionRepository submissions;
     private final TransactionTemplate transactions;
+    private final Clock clock;
 
     public AssignmentService(
             AssignmentRepository assignments, LessonRepository lessons, CourseRepository courses,
             UserRepository users, EnrollmentRepository enrollments, SubmissionRepository submissions,
-            TransactionTemplate transactions
+            TransactionTemplate transactions, Clock clock
     ) {
         this.assignments = assignments;
         this.lessons = lessons;
@@ -56,6 +59,7 @@ public class AssignmentService {
         this.enrollments = enrollments;
         this.submissions = submissions;
         this.transactions = transactions;
+        this.clock = clock;
     }
 
     @Transactional
@@ -130,8 +134,8 @@ public class AssignmentService {
                 if (!active) {
                     throw new ConflictException("Для сдачи работы нужна активная запись на курс");
                 }
-                Instant submittedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
-                if (submittedAt.atOffset(ZoneOffset.UTC).toLocalDate().isAfter(assignment.getDueDate())) {
+                Instant submittedAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
+                if (isPastDeadline(submittedAt, assignment.getDueDate())) {
                     throw new ConflictException("Срок сдачи задания истёк");
                 }
                 if (submissions.existsByAssignment_IdAndStudent_Id(assignmentId, studentId)) {
@@ -173,9 +177,7 @@ public class AssignmentService {
             requireUser(input.teacherId());
             throw new ConflictException("Оценить работу может только текущий преподаватель курса");
         }
-        if (input.score() > assignment.getMaxScore()) {
-            throw new InvalidInputException("Оценка выше максимума задания");
-        }
+        validateGrade(input.score(), assignment.getMaxScore());
         var submission = submissions.findById(id).orElseThrow(() -> new NotFoundException("Работа не найдена"));
         submission.grade(input.score(), input.feedback());
         return SubmissionResponse.from(submission);
@@ -183,6 +185,16 @@ public class AssignmentService {
 
     private Assignment lockAssignment(Long id) {
         return assignments.findForUpdateById(id).orElseThrow(() -> new NotFoundException(ASSIGNMENT_NOT_FOUND));
+    }
+
+    static boolean isPastDeadline(Instant submittedAt, LocalDate dueDate) {
+        return LocalDate.ofInstant(submittedAt, ZoneOffset.UTC).isAfter(dueDate);
+    }
+
+    static void validateGrade(int score, int maxScore) {
+        if (score < 0 || score > maxScore) {
+            throw new InvalidInputException("Оценка должна быть от 0 до " + maxScore);
+        }
     }
 
     private void requireUser(Long id) {

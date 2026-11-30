@@ -49,6 +49,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "spring.jpa.properties.hibernate.generate_statistics=true"
 })
 @ActiveProfiles("test")
+@CleanDatabase
 class CourseServiceTest {
     private static final LocalDate COURSE_DATE = LocalDate.of(2030, 1, 1);
 
@@ -161,6 +162,7 @@ class CourseServiceTest {
     void deletesCourseContentAndPreservesReferences() {
         var refs = createReferences("delete");
         var course = service.create(input(refs.categoryId(), refs.teacherId(), List.of(refs.tagId())));
+        var otherCourse = service.create(input(refs.categoryId(), refs.teacherId(), List.of(refs.tagId())));
         var content = createContent(course.id());
 
         service.delete(course.id());
@@ -177,6 +179,7 @@ class CourseServiceTest {
             assertThat(entities.find(Category.class, refs.categoryId())).isNotNull();
             assertThat(entities.find(Tag.class, refs.tagId())).isNotNull();
         });
+        assertThat(service.get(otherCourse.id()).tagIds()).containsExactly(refs.tagId());
     }
 
     @ParameterizedTest

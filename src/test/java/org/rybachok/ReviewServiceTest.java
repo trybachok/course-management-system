@@ -34,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "spring.datasource.url=${course.model.test.jdbc-url:jdbc:h2:mem:reviews;MODE=PostgreSQL;DATABASE_TO_UPPER=false}"
 })
 @ActiveProfiles("test")
+@CleanDatabase
 class ReviewServiceTest {
     @Autowired private ReviewService reviews;
     @Autowired private EnrollmentService enrollments;

@@ -76,6 +76,16 @@ class RepositoryQueriesTest {
         entities.flush();
 
         assertLessonQueryCount(courseId, 3);
+
+        var replacement = new User("Другой преподаватель", "repo-replacement@example.org", UserRole.TEACHER);
+        entities.persist(replacement);
+        var current = courses.findById(courseId).orElseThrow();
+        current.update("Java", "Новое описание", null, null, replacement, current.getCategory());
+        entities.flush();
+        entities.clear();
+        var reloaded = courses.findById(courseId).orElseThrow();
+        assertThat(reloaded.getDescription()).isEqualTo("Новое описание");
+        assertThat(reloaded.getTeacher().getId()).isEqualTo(replacement.getId());
     }
 
     @Test
