@@ -18,6 +18,7 @@ import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -87,6 +88,27 @@ public class Course {
         return id;
     }
 
+    public void update(
+            String title,
+            String description,
+            String duration,
+            LocalDate startDate,
+            User teacher,
+            Category category
+    ) {
+        Long currentTeacherId = this.teacher.getId();
+        if (this.teacher != teacher && (currentTeacherId == null || !currentTeacherId.equals(teacher.getId()))) {
+            this.teacher.removeTaughtCourse(this);
+            this.teacher = teacher;
+            teacher.addTaughtCourse(this);
+        }
+        this.title = title;
+        this.description = description;
+        this.duration = duration;
+        this.startDate = startDate;
+        this.category = category;
+    }
+
     public String getTitle() {
         return title;
     }
@@ -135,5 +157,11 @@ public class Course {
 
     public void removeTag(Tag tag) {
         tags.remove(tag);
+    }
+
+    public void replaceTags(Collection<Tag> replacement) {
+        var selected = new HashSet<>(replacement);
+        tags.retainAll(selected);
+        tags.addAll(selected);
     }
 }

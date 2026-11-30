@@ -97,4 +97,8 @@ public class User {
     void addTaughtCourse(Course course) {
         taughtCourses.add(course);
     }
+
+    void removeTaughtCourse(Course course) {
+        taughtCourses.remove(course);
+    }
 }
