@@ -66,4 +66,8 @@ public class Enrollment {
     public EnrollmentStatus getStatus() {
         return status;
     }
+
+    public void changeStatus(EnrollmentStatus status) {
+        this.status = status;
+    }
 }
