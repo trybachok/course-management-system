@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 @Service
 public class CatalogService {
@@ -45,14 +47,8 @@ public class CatalogService {
         if (categories.existsByName(name)) {
             throw new ConflictException(CATEGORY_EXISTS);
         }
-        try {
-            return toItem(categories.save(new Category(name)));
-        } catch (DataIntegrityViolationException exception) {
-            if (categories.existsByName(name)) {
-                throw new ConflictException(CATEGORY_EXISTS, exception);
-            }
-            throw exception;
-        }
+        return withConflictCheck(() -> toItem(categories.save(new Category(name))),
+                () -> categories.existsByName(name), CATEGORY_EXISTS);
     }
 
     @Transactional(readOnly = true)
@@ -67,38 +63,25 @@ public class CatalogService {
 
     public CatalogItem updateCategory(Long id, CatalogInput input) {
         String name = input.name();
-        try {
-            return transactions.execute(status -> {
-                Category category = requireCategory(id);
-                if (!category.getName().equals(name) && categories.existsByNameAndIdNot(name, id)) {
-                    throw new ConflictException(CATEGORY_EXISTS);
-                }
-                category.rename(name);
-                return toItem(category);
-            });
-        } catch (DataIntegrityViolationException exception) {
-            if (categories.existsByNameAndIdNot(name, id)) {
-                throw new ConflictException(CATEGORY_EXISTS, exception);
+        return withConflictCheck(() -> transactions.execute(status -> {
+            Category category = requireCategory(id);
+            if (!category.getName().equals(name) && categories.existsByNameAndIdNot(name, id)) {
+                throw new ConflictException(CATEGORY_EXISTS);
             }
-            throw exception;
-        }
+            category.rename(name);
+            return toItem(category);
+        }), () -> categories.existsByNameAndIdNot(name, id), CATEGORY_EXISTS);
     }
 
     public void deleteCategory(Long id) {
-        try {
-            transactions.executeWithoutResult(status -> {
-                Category category = requireCategory(id);
-                if (courses.existsByCategory_Id(id)) {
-                    throw new ConflictException(CATEGORY_IN_USE);
-                }
-                categories.delete(category);
-            });
-        } catch (DataIntegrityViolationException exception) {
+        withConflictCheck(() -> transactions.execute(status -> {
+            Category category = requireCategory(id);
             if (courses.existsByCategory_Id(id)) {
-                throw new ConflictException(CATEGORY_IN_USE, exception);
+                throw new ConflictException(CATEGORY_IN_USE);
             }
-            throw exception;
-        }
+            categories.delete(category);
+            return null;
+        }), () -> courses.existsByCategory_Id(id), CATEGORY_IN_USE);
     }
 
     public CatalogItem createTag(CatalogInput input) {
@@ -106,14 +89,8 @@ public class CatalogService {
         if (tags.existsByName(name)) {
             throw new ConflictException(TAG_EXISTS);
         }
-        try {
-            return toItem(tags.save(new Tag(name)));
-        } catch (DataIntegrityViolationException exception) {
-            if (tags.existsByName(name)) {
-                throw new ConflictException(TAG_EXISTS, exception);
-            }
-            throw exception;
-        }
+        return withConflictCheck(() -> toItem(tags.save(new Tag(name))),
+                () -> tags.existsByName(name), TAG_EXISTS);
     }
 
     @Transactional(readOnly = true)
@@ -128,35 +105,33 @@ public class CatalogService {
 
     public CatalogItem updateTag(Long id, CatalogInput input) {
         String name = input.name();
-        try {
-            return transactions.execute(status -> {
-                Tag tag = requireTag(id);
-                if (!tag.getName().equals(name) && tags.existsByNameAndIdNot(name, id)) {
-                    throw new ConflictException(TAG_EXISTS);
-                }
-                tag.rename(name);
-                return toItem(tag);
-            });
-        } catch (DataIntegrityViolationException exception) {
-            if (tags.existsByNameAndIdNot(name, id)) {
-                throw new ConflictException(TAG_EXISTS, exception);
+        return withConflictCheck(() -> transactions.execute(status -> {
+            Tag tag = requireTag(id);
+            if (!tag.getName().equals(name) && tags.existsByNameAndIdNot(name, id)) {
+                throw new ConflictException(TAG_EXISTS);
             }
-            throw exception;
-        }
+            tag.rename(name);
+            return toItem(tag);
+        }), () -> tags.existsByNameAndIdNot(name, id), TAG_EXISTS);
     }
 
     public void deleteTag(Long id) {
-        try {
-            transactions.executeWithoutResult(status -> {
-                Tag tag = requireTag(id);
-                if (courses.existsByTags_Id(id)) {
-                    throw new ConflictException(TAG_IN_USE);
-                }
-                tags.delete(tag);
-            });
-        } catch (DataIntegrityViolationException exception) {
+        withConflictCheck(() -> transactions.execute(status -> {
+            Tag tag = requireTag(id);
             if (courses.existsByTags_Id(id)) {
-                throw new ConflictException(TAG_IN_USE, exception);
+                throw new ConflictException(TAG_IN_USE);
+            }
+            tags.delete(tag);
+            return null;
+        }), () -> courses.existsByTags_Id(id), TAG_IN_USE);
+    }
+
+    private static <T> T withConflictCheck(Supplier<T> operation, BooleanSupplier conflictExists, String message) {
+        try {
+            return operation.get();
+        } catch (DataIntegrityViolationException exception) {
+            if (conflictExists.getAsBoolean()) {
+                throw new ConflictException(message, exception);
             }
             throw exception;
         }

@@ -92,13 +92,21 @@ public class DemoData implements ApplicationRunner {
 
         enrollments.enroll(course, activeStudent);
         enrollments.enroll(course, completedStudent);
+        createGradedAssignment(lesson, teacher, completedStudent, today);
+        createQuizWithResult(secondModule, completedStudent);
+        enrollments.setEnrollmentStatus(course, completedStudent, EnrollmentStatus.COMPLETED);
+    }
+
+    private void createGradedAssignment(long lesson, long teacher, long student, LocalDate today) {
         long assignment = assignments.createAssignment(lesson, new AssignmentInput(
                 "Создайте класс", "Реализуйте класс с одним методом.", today.plusYears(1), 10)).id();
         long submission = assignments.submitWork(assignment,
-                new SubmissionInput(completedStudent, "class Example { void run() {} }")).id();
+                new SubmissionInput(student, "class Example { void run() {} }")).id();
         assignments.gradeSubmission(submission, new GradeInput(teacher, 8, "Метод реализован. Добавьте пример вызова."));
+    }
 
-        var quiz = quizzes.createQuiz(secondModule, new QuizInput("Основы Java", 10, List.of(
+    private void createQuizWithResult(long module, long student) {
+        var quiz = quizzes.createQuiz(module, new QuizInput("Основы Java", 10, List.of(
                 new QuestionInput("Как объявить класс?", QuestionType.SINGLE_CHOICE, List.of(
                         new AnswerOptionInput("class", true), new AnswerOptionInput("package", false))),
                 new QuestionInput("Какие интерфейсы расширяют Collection?", QuestionType.MULTIPLE_CHOICE, List.of(
@@ -106,9 +114,8 @@ public class DemoData implements ApplicationRunner {
                         new AnswerOptionInput("Map", false))))));
         var first = quiz.questions().getFirst();
         var second = quiz.questions().getLast();
-        quizzes.takeQuiz(quiz.id(), new AttemptInput(completedStudent, List.of(
+        quizzes.takeQuiz(quiz.id(), new AttemptInput(student, List.of(
                 new Selection(first.id(), List.of(first.options().getFirst().id())),
                 new Selection(second.id(), List.of(second.options().get(0).id(), second.options().get(1).id())))));
-        enrollments.setEnrollmentStatus(course, completedStudent, EnrollmentStatus.COMPLETED);
     }
 }

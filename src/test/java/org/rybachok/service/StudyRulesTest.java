@@ -55,11 +55,11 @@ class StudyRulesTest {
         when(question.getType()).thenReturn(QuestionType.MULTIPLE_CHOICE);
         var keys = Map.of(1L, List.of(option(10L, true), option(11L, true), option(12L, false)));
 
-        assertThat(QuizService.scoreAnswers(List.of(question), keys, List.of(new Selection(1L, List.of(11L, 10L)))))
+        assertThat(QuizScoring.scoreAnswers(List.of(question), keys, List.of(new Selection(1L, List.of(11L, 10L)))))
                 .isEqualTo(1);
-        assertThat(QuizService.scoreAnswers(List.of(question), keys, List.of(new Selection(1L, List.of(10L)))))
+        assertThat(QuizScoring.scoreAnswers(List.of(question), keys, List.of(new Selection(1L, List.of(10L)))))
                 .isZero();
-        assertThat(QuizService.scoreAnswers(List.of(question), keys, List.of(new Selection(1L, List.of(10L, 11L, 12L)))))
+        assertThat(QuizScoring.scoreAnswers(List.of(question), keys, List.of(new Selection(1L, List.of(10L, 11L, 12L)))))
                 .isZero();
     }
 

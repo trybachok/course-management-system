@@ -33,11 +33,8 @@ import org.springframework.validation.annotation.Validated;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -154,7 +151,7 @@ public class QuizService {
         var quizQuestions = questions.findByQuiz_IdOrderByIdAsc(quizId);
         var optionsByQuestion = quizQuestions.isEmpty() ? Map.<Long, List<AnswerOption>>of()
                 : loadOptionsByQuestion(quizQuestions);
-        int score = scoreAnswers(quizQuestions, optionsByQuestion, input.answers());
+        int score = QuizScoring.scoreAnswers(quizQuestions, optionsByQuestion, input.answers());
         Instant takenAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
         return QuizSubmissionResponse.from(attempts.save(new QuizSubmission(quiz, student, score, takenAt)));
     }
@@ -173,44 +170,6 @@ public class QuizService {
             throw new NotFoundException("Пользователь не найден");
         }
         return attempts.findByStudent_IdOrderByIdAsc(studentId).stream().map(QuizSubmissionResponse::from).toList();
-    }
-
-    static int scoreAnswers(
-            List<Question> quizQuestions, Map<Long, List<AnswerOption>> optionsByQuestion,
-            List<AttemptInput.Selection> answers
-    ) {
-        if (answers.size() != quizQuestions.size()) {
-            throw new InvalidInputException("Ответьте на каждый вопрос теста ровно один раз");
-        }
-        var selectedByQuestion = new HashMap<Long, Set<Long>>();
-        for (var answer : answers) {
-            if (selectedByQuestion.putIfAbsent(answer.questionId(), new HashSet<>(answer.optionIds())) != null) {
-                throw new InvalidInputException("Один вопрос указан несколько раз");
-            }
-        }
-
-        int score = 0;
-        for (Question question : quizQuestions) {
-            Set<Long> selected = selectedByQuestion.get(question.getId());
-            if (selected == null) {
-                throw new InvalidInputException("Ответы должны относиться к вопросам этого теста");
-            }
-            if (question.getType() == QuestionType.SINGLE_CHOICE && selected.size() != 1) {
-                throw new InvalidInputException("Для вопроса с одним правильным ответом выберите один вариант");
-            }
-
-            List<AnswerOption> questionOptions = optionsByQuestion.getOrDefault(question.getId(), List.of());
-            var available = questionOptions.stream().map(AnswerOption::getId).collect(Collectors.toSet());
-            if (!available.containsAll(selected)) {
-                throw new InvalidInputException("Выбранный вариант не принадлежит вопросу");
-            }
-            var correct = questionOptions.stream().filter(AnswerOption::isCorrect)
-                    .map(AnswerOption::getId).collect(Collectors.toSet());
-            if (correct.equals(selected)) {
-                score++;
-            }
-        }
-        return score;
     }
 
     private Map<Long, List<AnswerOption>> loadOptionsByQuestion(List<Question> quizQuestions) {
