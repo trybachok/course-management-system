@@ -1,0 +1,70 @@
+package org.rybachok;
+
+import org.junit.jupiter.api.Test;
+import org.rybachok.entity.UserRole;
+import org.rybachok.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(properties = "spring.sql.init.mode=never")
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class UserCreationTest {
+    @Autowired
+    MockMvc http;
+
+    @Autowired
+    UserRepository users;
+
+    @Test
+    void createsAndPersistsUser() throws Exception {
+        http.perform(post("/api/users").contentType(MediaType.APPLICATION_JSON).content("""
+                {"name":"  Student  ","email":"  Student@example.org  ","role":"STUDENT"}
+                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.name").value("Student"))
+                .andExpect(jsonPath("$.email").value("student@example.org"));
+
+        var persisted = users.findByEmail("student@example.org").orElseThrow();
+        assertThat(persisted.getName()).isEqualTo("Student");
+        assertThat(persisted.getRole()).isEqualTo(UserRole.STUDENT);
+    }
+
+    @Test
+    void rejectsInvalidEmail() throws Exception {
+        http.perform(post("/api/users").contentType(MediaType.APPLICATION_JSON).content("""
+                {"name":"Student","email":"invalid","role":"STUDENT"}
+                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.violations[0].field").value("email"));
+
+        assertThat(users.findByEmail("invalid")).isEmpty();
+    }
+
+    @Test
+    void rejectsDuplicateNormalizedEmail() throws Exception {
+        http.perform(post("/api/users").contentType(MediaType.APPLICATION_JSON).content("""
+                {"name":"First","email":"unique@example.org","role":"STUDENT"}
+                """))
+                .andExpect(status().isCreated());
+
+        http.perform(post("/api/users").contentType(MediaType.APPLICATION_JSON).content("""
+                {"name":"Second","email":" UNIQUE@example.org ","role":"TEACHER"}
+                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
+
+        assertThat(users.findByEmail("unique@example.org").orElseThrow().getName()).isEqualTo("First");
+    }
+}
