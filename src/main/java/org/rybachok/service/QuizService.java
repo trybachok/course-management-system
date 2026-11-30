@@ -3,19 +3,26 @@ package org.rybachok.service;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import org.rybachok.dto.AttemptInput;
 import org.rybachok.dto.QuizInput;
 import org.rybachok.dto.QuizResponse;
 import org.rybachok.dto.QuizResponse.AnswerOptionResponse;
 import org.rybachok.dto.QuizResponse.QuestionResponse;
+import org.rybachok.dto.QuizSubmissionResponse;
 import org.rybachok.entity.AnswerOption;
+import org.rybachok.entity.EnrollmentStatus;
 import org.rybachok.entity.Question;
 import org.rybachok.entity.QuestionType;
 import org.rybachok.entity.Quiz;
+import org.rybachok.entity.QuizSubmission;
+import org.rybachok.entity.UserRole;
 import org.rybachok.repository.AnswerOptionRepository;
 import org.rybachok.repository.CourseModuleRepository;
+import org.rybachok.repository.EnrollmentRepository;
 import org.rybachok.repository.QuestionRepository;
 import org.rybachok.repository.QuizRepository;
 import org.rybachok.repository.QuizSubmissionRepository;
+import org.rybachok.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -23,7 +30,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,17 +51,22 @@ public class QuizService {
     private final QuestionRepository questions;
     private final AnswerOptionRepository options;
     private final QuizSubmissionRepository attempts;
+    private final EnrollmentRepository enrollments;
+    private final UserRepository users;
     private final TransactionTemplate transactions;
 
     public QuizService(
             CourseModuleRepository modules, QuizRepository quizzes, QuestionRepository questions,
-            AnswerOptionRepository options, QuizSubmissionRepository attempts, TransactionTemplate transactions
+            AnswerOptionRepository options, QuizSubmissionRepository attempts, EnrollmentRepository enrollments,
+            UserRepository users, TransactionTemplate transactions
     ) {
         this.modules = modules;
         this.quizzes = quizzes;
         this.questions = questions;
         this.options = options;
         this.attempts = attempts;
+        this.enrollments = enrollments;
+        this.users = users;
         this.transactions = transactions;
     }
 
@@ -82,9 +100,7 @@ public class QuizService {
             return toResponse(quiz, List.of());
         }
 
-        var questionIds = quizQuestions.stream().map(Question::getId).toList();
-        var optionsByQuestion = options.findByQuestion_IdInOrderByIdAsc(questionIds).stream()
-                .collect(Collectors.groupingBy(option -> option.getQuestion().getId()));
+        var optionsByQuestion = loadOptionsByQuestion(quizQuestions);
         var responses = quizQuestions.stream()
                 .map(question -> toResponse(question, optionsByQuestion.getOrDefault(question.getId(), List.of())))
                 .toList();
@@ -116,6 +132,83 @@ public class QuizService {
             }
             throw exception;
         }
+    }
+
+    @Transactional
+    public QuizSubmissionResponse takeQuiz(@NotNull @Positive Long quizId, @NotNull @Valid AttemptInput input) {
+        var quiz = quizzes.findForUpdateById(quizId).orElseThrow(() -> new NotFoundException(QUIZ_NOT_FOUND));
+        Long studentId = input.studentId();
+        var student = users.findForUpdateById(studentId)
+                .orElseThrow(() -> new NotFoundException("Пользователь не найден"));
+        if (student.getRole() != UserRole.STUDENT) {
+            throw new ConflictException("Пройти тест может только студент");
+        }
+        Long courseId = quiz.getModule().getCourse().getId();
+        enrollments.findForUpdateByCourseIdAndStudentId(courseId, studentId)
+                .filter(enrollment -> enrollment.getStatus() == EnrollmentStatus.ACTIVE)
+                .orElseThrow(() -> new ConflictException("Для прохождения теста нужна активная запись на курс"));
+
+        int score = scoreAnswers(questions.findByQuiz_IdOrderByIdAsc(quizId), input.answers());
+        Instant takenAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        return QuizSubmissionResponse.from(attempts.save(new QuizSubmission(quiz, student, score, takenAt)));
+    }
+
+    @Transactional(readOnly = true)
+    public List<QuizSubmissionResponse> listQuizResults(@NotNull @Positive Long quizId) {
+        if (!quizzes.existsById(quizId)) {
+            throw new NotFoundException(QUIZ_NOT_FOUND);
+        }
+        return attempts.findByQuiz_IdOrderByIdAsc(quizId).stream().map(QuizSubmissionResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<QuizSubmissionResponse> listStudentResults(@NotNull @Positive Long studentId) {
+        if (!users.existsById(studentId)) {
+            throw new NotFoundException("Пользователь не найден");
+        }
+        return attempts.findByStudent_IdOrderByIdAsc(studentId).stream().map(QuizSubmissionResponse::from).toList();
+    }
+
+    private int scoreAnswers(List<Question> quizQuestions, List<AttemptInput.Selection> answers) {
+        if (answers.size() != quizQuestions.size()) {
+            throw new InvalidInputException("Ответьте на каждый вопрос теста ровно один раз");
+        }
+        var selectedByQuestion = new HashMap<Long, Set<Long>>();
+        for (var answer : answers) {
+            if (selectedByQuestion.putIfAbsent(answer.questionId(), new HashSet<>(answer.optionIds())) != null) {
+                throw new InvalidInputException("Один вопрос указан несколько раз");
+            }
+        }
+
+        var optionsByQuestion = loadOptionsByQuestion(quizQuestions);
+        int score = 0;
+        for (Question question : quizQuestions) {
+            Set<Long> selected = selectedByQuestion.get(question.getId());
+            if (selected == null) {
+                throw new InvalidInputException("Ответы должны относиться к вопросам этого теста");
+            }
+            if (question.getType() == QuestionType.SINGLE_CHOICE && selected.size() != 1) {
+                throw new InvalidInputException("Для вопроса с одним правильным ответом выберите один вариант");
+            }
+
+            List<AnswerOption> questionOptions = optionsByQuestion.getOrDefault(question.getId(), List.of());
+            var available = questionOptions.stream().map(AnswerOption::getId).collect(Collectors.toSet());
+            if (!available.containsAll(selected)) {
+                throw new InvalidInputException("Выбранный вариант не принадлежит вопросу");
+            }
+            var correct = questionOptions.stream().filter(AnswerOption::isCorrect)
+                    .map(AnswerOption::getId).collect(Collectors.toSet());
+            if (correct.equals(selected)) {
+                score++;
+            }
+        }
+        return score;
+    }
+
+    private Map<Long, List<AnswerOption>> loadOptionsByQuestion(List<Question> quizQuestions) {
+        var questionIds = quizQuestions.stream().map(Question::getId).toList();
+        return options.findByQuestion_IdInOrderByIdAsc(questionIds).stream()
+                .collect(Collectors.groupingBy(option -> option.getQuestion().getId()));
     }
 
     private Quiz lockQuiz(Long moduleId) {

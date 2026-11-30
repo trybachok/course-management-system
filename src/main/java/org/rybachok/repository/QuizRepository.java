@@ -17,4 +17,8 @@ public interface QuizRepository extends JpaRepository<Quiz, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select quiz from Quiz quiz where quiz.module.id = :moduleId")
     Optional<Quiz> findForUpdateByModuleId(@Param("moduleId") Long moduleId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select quiz from Quiz quiz where quiz.id = :id")
+    Optional<Quiz> findForUpdateById(@Param("id") Long id);
 }
