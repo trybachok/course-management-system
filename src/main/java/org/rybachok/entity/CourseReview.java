@@ -73,4 +73,9 @@ public class CourseReview {
     public Instant getCreatedAt() {
         return createdAt;
     }
+
+    public void update(int rating, String comment) {
+        this.rating = rating;
+        this.comment = comment;
+    }
 }
