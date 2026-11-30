@@ -45,8 +45,16 @@ public class User {
     }
 
     public User(String name, String email, UserRole role) {
+        update(name, email, role);
+    }
+
+    public static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    public void update(String name, String email, UserRole role) {
         this.name = name;
-        this.email = email.trim().toLowerCase(Locale.ROOT);
+        this.email = normalizeEmail(email);
         this.role = role;
     }
 

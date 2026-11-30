@@ -21,6 +21,10 @@ public class Tag {
     }
 
     public Tag(String name) {
+        rename(name);
+    }
+
+    public void rename(String name) {
         this.name = name;
     }
 

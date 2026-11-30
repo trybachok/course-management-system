@@ -12,6 +12,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface CourseRepository extends JpaRepository<Course, Long> {
+    boolean existsByCategory_Id(Long categoryId);
+
+    boolean existsByTags_Id(Long tagId);
+
     @EntityGraph(attributePaths = "tags")
     Optional<Course> findWithTagsById(Long id);
 

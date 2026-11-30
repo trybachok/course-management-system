@@ -1,8 +1,11 @@
 package org.rybachok.repository;
 
+import jakarta.persistence.LockModeType;
+import org.rybachok.dto.UserResponse;
 import org.rybachok.entity.User;
 import org.rybachok.entity.UserRole;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -13,6 +16,18 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String normalizedEmail);
 
     boolean existsByEmail(String normalizedEmail);
+
+    boolean existsByEmailAndIdNot(String normalizedEmail, Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select user from User user where user.id = :id")
+    Optional<User> findForUpdateById(@Param("id") Long id);
+
+    @Query("""
+            select new org.rybachok.dto.UserResponse(user.id, user.name, user.email, user.role)
+            from User user order by user.id
+            """)
+    List<UserResponse> findResponses();
 
     List<User> findByName(String name);
 

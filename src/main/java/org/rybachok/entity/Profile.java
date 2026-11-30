@@ -31,9 +31,13 @@ public class Profile {
     }
 
     Profile(String bio, String avatarUrl, User user) {
+        update(bio, avatarUrl);
+        this.user = user;
+    }
+
+    public void update(String bio, String avatarUrl) {
         this.bio = bio;
         this.avatarUrl = avatarUrl;
-        this.user = user;
     }
 
     public Long getId() {

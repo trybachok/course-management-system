@@ -21,6 +21,10 @@ public class Category {
     }
 
     public Category(String name) {
+        rename(name);
+    }
+
+    public void rename(String name) {
         this.name = name;
     }
 
